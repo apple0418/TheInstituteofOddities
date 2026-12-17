@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>怪奇研究所 STRANGE LAB — 探索未知的檔案室</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Serif TC (復古襯線), Noto Sans TC (簡潔無襯線), Special Elite (打字機檔案感) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Special+Elite&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lab: {
+                            bg: '#0c0b0b',
+                            surface: '#161414',
+                            card: '#1c1919',
+                            border: '#332d2d',
+                            red: '#8b1e1e',
+                            redHover: '#a82424',
+                            green: '#1e382b',
+                            greenLight: '#2d5240',
+                            text: '#e6e1d6',
+                            muted: '#9e978e',
+                            paper: '#d8d0c0'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"Special Elite"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂暗黑復古與底片顆粒效果 */
+        body {
+            background-color: #0c0b0b;
+            color: #e6e1d6;
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 全域底片顆粒疊層 (不阻擋點擊) */
+        .film-grain {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.045;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* 邊角暗角效果 */
+        .vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            background: radial-gradient(circle, rgba(12,11,11,0) 55%, rgba(0,0,0,0.65) 100%);
+        }
+
+        /* 復古印章樣式 */
+        .stamp {
+            display: inline-block;
+            border: 2px solid #8b1e1e;
+            color: #b52a2a;
+            font-family: 'Special Elite', 'Noto Serif TC', serif;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            padding: 0.2rem 0.65rem;
+            transform: rotate(-6deg);
+            opacity: 0.85;
+            box-shadow: inset 0 0 0 1px rgba(139,30,30,0.3);
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+
+        .stamp-green {
+            border-color: #3a6b52;
+            color: #529472;
+            transform: rotate(4deg);
+        }
+
+        /* 舊報紙與檔案卡紋理 */
+        .dossier-card {
+            background-color: #161414;
+            border: 1px solid #332d2d;
+            position: relative;
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .dossier-card:hover {
+            border-color: #8b1e1e;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px -10px rgba(0,0,0,0.85), 0 0 15px rgba(139, 30, 30, 0.15);
+        }
+
+        .dossier-card img {
+            transition: transform 0.6s ease, filter 0.6s ease;
+            filter: grayscale(65%) contrast(1.25) brightness(0.75);
+        }
+
+        .dossier-card:hover img {
+            transform: scale(1.06);
+            filter: grayscale(20%) contrast(1.3) brightness(0.95);
+        }
+
+        /* 檔案室虛線分隔 */
+        .archive-divider {
+            border-top: 1px dashed #332d2d;
+        }
+
+        /* 頁面切換淡入動畫 */
+        .page-section {
+            display: none;
+            animation: fadeIn 0.45s ease-out forwards;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0c0b0b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #332d2d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b1e1e;
+        }
+
+        /* 導覽列啟用狀態 */
+        .nav-link.active {
+            color: #e6e1d6;
+            border-bottom: 2px solid #8b1e1e;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-lab-red selection:text-white">
+    <!-- 視覺氛圍濾鏡 -->
+    <div class="film-grain"></div>
+    <div class="vignette"></div>
+
+    <!-- 統一頂部導覽列 -->
+    <header class="sticky top-0 z-50 bg-lab-bg/95 backdrop-blur-md border-b border-lab-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo 區塊 -->
+                <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-9 h-9 rounded border border-lab-red flex items-center justify-center bg-lab-red/10 group-hover:bg-lab-red transition-colors">
+                        <i class="fa-solid fa-eye text-lab-red group-hover:text-white transition-colors"></i>
+                    </div>
+                    <div>
+                        <span class="block font-serif font-bold text-lg tracking-widest text-lab-text leading-none">怪奇研究所</span>
+                        <span class="block font-mono text-[10px] tracking-[0.25em] text-lab-muted mt-0.5">STRANGE LAB</span>
+                    </div>
+                </button>
+
+                <!-- 電腦版導覽選單 -->
+                <nav class="hidden xl:flex items-center space-x-1 text-xs font-medium tracking-wider text-lab-muted">
+                    <button onclick="navigateTo('home')" data-page="home" class="nav-link active px-2.5 py-2 hover:text-lab-text transition-colors">首頁</button>
+                    <button onclick="navigateTo('films')" data-page="films" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">恐怖電影</button>
+                    <button onclick="navigateTo('monsters')" data-page="monsters" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">世界鬼怪</button>
+                    <button onclick="navigateTo('legends')" data-page="legends" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">都市傳說</button>
+                    <button onclick="navigateTo('mysteries')" data-page="mysteries" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">神祕事件</button>
+                    <button onclick="navigateTo('aesthetics')" data-page="aesthetics" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">恐怖美學</button>
+                    <button onclick="navigateTo('psychology')" data-page="psychology" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">恐懼心理</button>
+                    <button onclick="navigateTo('places')" data-page="places" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">靈異場景</button>
+                    <button onclick="navigateTo('behind')" data-page="behind" class="nav-link px-2.5 py-2 hover:text-lab-text transition-colors">幕後製造</button>
+                    <button onclick="navigateTo('quiz')" data-page="quiz" class="nav-link ml-2 px-3 py-1.5 rounded bg-lab-red/20 border border-lab-red text-lab-text hover:bg-lab-red transition-all">知識測驗</button>
+                </nav>
+
+                <!-- 手機版選單按鈕 -->
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="xl:hidden p-2 rounded border border-lab-border text-lab-text hover:border-lab-red focus:outline-none">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 手機版下拉選單 -->
+        <div id="mobile-menu" class="hidden xl:hidden bg-lab-surface border-b border-lab-border px-4 py-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
+                <button onclick="navigateTo('home')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">01</span> 首頁 HOME</button>
+                <button onclick="navigateTo('films')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">02</span> 恐怖電影資料庫</button>
+                <button onclick="navigateTo('monsters')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">03</span> 世界鬼怪百科</button>
+                <button onclick="navigateTo('legends')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">04</span> 都市傳說檔案</button>
+                <button onclick="navigateTo('mysteries')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">05</span> 神祕事件檔案</button>
+                <button onclick="navigateTo('aesthetics')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">06</span> 恐怖美學研究</button>
+                <button onclick="navigateTo('psychology')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">07</span> 恐懼心理學</button>
+                <button onclick="navigateTo('places')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">08</span> 靈異場景圖鑑</button>
+                <button onclick="navigateTo('behind')" class="p-2.5 text-left rounded hover:bg-lab-card text-lab-text"><span class="font-mono text-xs text-lab-red mr-1">09</span> 恐怖幕後製造所</button>
+                <button onclick="navigateTo('quiz')" class="p-2.5 text-left rounded bg-lab-red/20 border border-lab-red/50 text-lab-text"><span class="font-mono text-xs text-white mr-1">10</span> 怪奇知識測驗</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容容器 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 min-h-[80vh]">
+
+        <!-- =========================================
+             頁面 1: 首頁 HOME
+        ========================================== -->
+        <section id="page-home" class="page-section active">
+            <!-- Hero 主視覺 -->
+            <div class="relative rounded-lg overflow-hidden border border-lab-border mb-12 min-h-[460px] flex items-center">
+                <img src="https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=1600&q=80" 
+                     onerror="this.src='https://placehold.co/1600x700/161414/8b1e1e?text=STRANGE+LAB'"
+                     alt="暗黑檔案室背景" class="absolute inset-0 w-full h-full object-cover opacity-35 contrast-125 grayscale">
+                <div class="absolute inset-0 bg-gradient-to-r from-lab-bg via-lab-bg/85 to-transparent"></div>
+                <div class="relative z-10 p-8 md:p-14 max-w-3xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <span class="font-mono text-xs tracking-widest text-lab-muted border border-lab-border px-2 py-0.5">ARCHIVE NO. 1998-X</span>
+                        <span class="stamp">TOP SECRET / 機密</span>
+                    </div>
+                    <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl font-black tracking-wider text-lab-text leading-tight mb-4">
+                        怪奇研究所<br>
+                        <span class="font-mono text-2xl sm:text-3xl text-lab-red tracking-[0.2em] font-normal">STRANGE LAB</span>
+                    </h1>
+                    <p class="font-serif text-lg sm:text-xl text-lab-paper italic border-l-4 border-lab-red pl-4 my-6">
+                        「恐懼不只是害怕，而是探索未知的開始。」
+                    </p>
+                    <p class="text-sm sm:text-base text-lab-muted leading-relaxed mb-8">
+                        歡迎進入怪奇研究所機密檔案室。這裡不單單是收集驚悚故事的資料庫，我們結合歷史文獻、民俗學、心理學與視覺藝術，帶你理性拆解世界鬼怪、都市傳說、神祕事件與經典恐怖電影背後的文化密碼。
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="navigateTo('films')" class="px-6 py-3 rounded bg-lab-red hover:bg-lab-redHover text-white font-medium text-sm tracking-wider transition-all shadow-lg">
+                            <i class="fa-solid fa-folder-open mr-2"></i>開啟研究檔案
+                        </button>
+                        <button onclick="navigateTo('quiz')" class="px-6 py-3 rounded border border-lab-border hover:border-lab-greenLight bg-lab-green/30 text-lab-text font-medium text-sm tracking-wider transition-all">
+                            <i class="fa-solid fa-flask mr-2"></i>進入知識測驗
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 今日怪奇冷知識 (互動隨機產生) -->
+            <div class="mb-14 p-6 md:p-8 rounded-lg bg-lab-surface border border-lab-border relative overflow-hidden">
+                <div class="absolute top-3 right-4 font-mono text-xs text-lab-muted/40">SYS.TRIVIA // LOG</div>
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-lab-red animate-pulse"></span>
+                            <h2 class="font-mono text-xs tracking-[0.2em] text-lab-red uppercase">今日怪奇冷知識 / DAILY TRIVIA</h2>
+                        </div>
+                        <p id="trivia-text" class="font-serif text-base sm:text-lg text-lab-text leading-relaxed">
+                            載入機密冷知識中...
+                        </p>
+                        <p id="trivia-source" class="text-xs text-lab-muted mt-2 font-mono"></p>
+                    </div>
+                    <button onclick="showRandomTrivia()" class="shrink-0 px-5 py-2.5 rounded border border-lab-border hover:border-lab-red bg-lab-card text-xs tracking-wider text-lab-text transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-shuffle"></i> 隨機抽取檔案
+                    </button>
+                </div>
+            </div>
+
+            <!-- 9大主題分類快速入口 -->
+            <div class="mb-14">
+                <div class="flex items-end justify-between mb-6 pb-3 archive-divider pt-6">
+                    <div>
+                        <span class="font-mono text-xs text-lab-red tracking-widest">INDEX DIRECTORY</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold mt-1">檔案室分類入口</h2>
+                    </div>
+                    <span class="text-xs font-mono text-lab-muted hidden sm:inline">TOTAL: 09 MODULES</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- 快捷卡 1 -->
+                    <div onclick="navigateTo('films')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-02</span>
+                            <i class="fa-solid fa-film text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">恐怖電影資料庫</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">HORROR FILMS</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">從默片表現主義到日式怨靈、歐美砍殺與韓式驚悚的發展史。</p>
+                    </div>
+                    <!-- 快捷卡 2 -->
+                    <div onclick="navigateTo('monsters')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-03</span>
+                            <i class="fa-solid fa-dragon text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">世界鬼怪百科</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">MONSTER ENCYCLOPEDIA</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">收錄日本妖怪、台灣民間傳說與歐美吸血鬼、狼人的文化起源。</p>
+                    </div>
+                    <!-- 快捷卡 3 -->
+                    <div onclick="navigateTo('legends')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-04</span>
+                            <i class="fa-solid fa-comment-dots text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">都市傳說檔案</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">URBAN LEGENDS</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">剖析校園怪談、網路神祕故事的傳播機制與真偽查證。</p>
+                    </div>
+                    <!-- 快捷卡 4 -->
+                    <div onclick="navigateTo('mysteries')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-05</span>
+                            <i class="fa-solid fa-magnifying-glass text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">神祕事件檔案</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">MYSTERY FILES</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">以檔案資料卡呈現迪亞特洛夫事件、伏尼契手稿等未解歷史謎團。</p>
+                    </div>
+                    <!-- 快捷卡 5 -->
+                    <div onclick="navigateTo('aesthetics')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-06</span>
+                            <i class="fa-solid fa-palette text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">恐怖美學研究</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">HORROR AESTHETICS</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">解構明暗對比、色彩心理學、鏡頭構圖與角色造型設計。</p>
+                    </div>
+                    <!-- 快捷卡 6 -->
+                    <div onclick="navigateTo('psychology')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-07</span>
+                            <i class="fa-solid fa-brain text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">恐懼心理學</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">PSYCHOLOGY OF FEAR</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">探討人類為何害怕黑暗、恐怖谷效應與享受受驚嚇的腦內機制。</p>
+                    </div>
+                    <!-- 快捷卡 7 -->
+                    <div onclick="navigateTo('places')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-08</span>
+                            <i class="fa-solid fa-map-location-dot text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">靈異場景圖鑑</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">HAUNTED PLACES</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">走訪軍艦島、布朗城堡、巴黎地下墓穴等充滿傳說的歷史場所。</p>
+                    </div>
+                    <!-- 快捷卡 8 -->
+                    <div onclick="navigateTo('behind')" class="dossier-card rounded-lg p-5 cursor-pointer group">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-lab-red">FILE-09</span>
+                            <i class="fa-solid fa-mask text-lab-muted group-hover:text-lab-red transition-colors"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">恐怖幕後製造所</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">BEHIND THE HORROR</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">揭密特殊化妝、機械特效、擬音藝術與經典次聲波配樂技巧。</p>
+                    </div>
+                    <!-- 快捷卡 9 -->
+                    <div onclick="navigateTo('quiz')" class="dossier-card rounded-lg p-5 cursor-pointer group border-lab-red/40 bg-lab-red/5">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="font-mono text-xs text-white bg-lab-red px-1.5 rounded">TEST-10</span>
+                            <i class="fa-solid fa-award text-lab-red"></i>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold mb-1">怪奇知識測驗</h3>
+                        <p class="font-mono text-[11px] text-lab-muted mb-2">QUIZ LAB</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">挑戰鬼怪、電影與都市傳說問答，取得你的研究員等級認證！</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 精選文章推薦 -->
+            <div>
+                <div class="mb-6 pb-3 archive-divider pt-6">
+                    <span class="font-mono text-xs text-lab-red tracking-widest">FEATURED REPORTS</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold mt-1">本週精選檔案</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <article onclick="navigateTo('psychology')" class="dossier-card rounded-lg overflow-hidden cursor-pointer flex flex-col">
+                        <div class="h-44 overflow-hidden relative">
+                            <img src="https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=80" 
+                                 onerror="this.src='https://placehold.co/800x500/1c1919/9e978e?text=PSYCHOLOGY'" alt="恐怖谷效應" class="w-full h-full object-cover">
+                            <span class="absolute top-3 left-3 bg-lab-bg/90 text-xs font-mono px-2 py-1 border border-lab-border">恐懼心理學</span>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <h3 class="font-serif text-lg font-bold mb-2">為何仿真人偶總讓人毛骨悚然？解析「恐怖谷效應」</h3>
+                            <p class="text-xs text-lab-muted leading-relaxed flex-1">當非人類物體的外表越來越接近人類，卻仍有些微違和感時，大腦的好感度會瞬間驟降至谷底。</p>
+                            <span class="mt-4 text-xs font-mono text-lab-red">閱讀檔案 <i class="fa-solid fa-arrow-right ml-1"></i></span>
+                        </div>
+                    </article>
+
+                    <article onclick="navigateTo('mysteries')" class="dossier-card rounded-lg overflow-hidden cursor-pointer flex flex-col">
+                        <div class="h-44 overflow-hidden relative">
+                            <img src="https://images.unsplash.com/photo-1483664852095-d6cc6870702d?auto=format&fit=crop&w=800&q=80" 
+                                 onerror="this.src='https://placehold.co/800x500/1c1919/9e978e?text=DYATLOV+PASS'" alt="雪山謎團" class="w-full h-full object-cover">
+                            <span class="absolute top-3 left-3 bg-lab-bg/90 text-xs font-mono px-2 py-1 border border-lab-border">神祕事件</span>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <h3 class="font-serif text-lg font-bold mb-2">迪亞特洛夫事件：半個世紀後的科學重啟調查</h3>
+                            <p class="text-xs text-lab-muted leading-relaxed flex-1">1959年烏拉山脈的九名登山客為何在零下嚴寒中割破帳篷逃生？2021年的流體力學研究給出了新解釋。</p>
+                            <span class="mt-4 text-xs font-mono text-lab-red">閱讀檔案 <i class="fa-solid fa-arrow-right ml-1"></i></span>
+                        </div>
+                    </article>
+
+                    <article onclick="navigateTo('behind')" class="dossier-card rounded-lg overflow-hidden cursor-pointer flex flex-col">
+                        <div class="h-44 overflow-hidden relative">
+                            <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" 
+                                 onerror="this.src='https://placehold.co/800x500/1c1919/9e978e?text=SOUND+DESIGN'" alt="恐怖音效" class="w-full h-full object-cover">
+                            <span class="absolute top-3 left-3 bg-lab-bg/90 text-xs font-mono px-2 py-1 border border-lab-border">幕後製造所</span>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <h3 class="font-serif text-lg font-bold mb-2">聽不見的恐懼：19Hz「次聲波」如何欺騙你的大腦</h3>
+                            <p class="text-xs text-lab-muted leading-relaxed flex-1">恐怖電影大師常在配樂中混入低於人類聽覺下限的頻率，讓觀眾在不知不覺中感到焦躁與暈眩。</p>
+                            <span class="mt-4 text-xs font-mono text-lab-red">閱讀檔案 <i class="fa-solid fa-arrow-right ml-1"></i></span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 2: 恐怖電影資料庫 HORROR FILMS
+        ========================================== -->
+        <section id="page-films" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-02 // CINEMA ARCHIVE</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">恐怖電影資料庫 <span class="font-mono text-xl text-lab-muted font-normal">HORROR FILMS</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    恐怖電影不僅是感官刺激的娛樂，更是人類集體焦慮的映照。從1920年代德國表現主義的扭曲陰影、1970年代歐美社會對未知的恐慌，到東亞獨有的「因果怨靈」美學，恐懼始終隨著時代演變。
+                </p>
+            </div>
+
+            <!-- 電影發展歷史時間軸 -->
+            <div class="mb-12 p-6 rounded-lg bg-lab-surface border border-lab-border">
+                <h3 class="font-serif text-xl font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-lab-red"></i> 恐怖電影百年簡史</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                    <div class="p-3 bg-lab-card rounded border-l-2 border-lab-red">
+                        <span class="font-mono text-lab-red font-bold block mb-1">1920s - 1930s</span>
+                        <strong class="text-lab-text block mb-1">表現主義與古典怪物</strong>
+                        <p class="text-lab-muted">《卡里加利博士的小屋》與《吸血鬼諾斯費拉圖》奠定光影視覺語言；環球影業創造德古拉、科學怪人等經典形象。</p>
+                    </div>
+                    <div class="p-3 bg-lab-card rounded border-l-2 border-lab-red">
+                        <span class="font-mono text-lab-red font-bold block mb-1">1960s - 1970s</span>
+                        <strong class="text-lab-text block mb-1">心理驚悚與新好萊塢</strong>
+                        <p class="text-lab-muted">《驚魂記》將恐懼帶入日常生活；《大法師》與《德州電鋸殺人狂》突破審查尺度，探討宗教與人性黑暗面。</p>
+                    </div>
+                    <div class="p-3 bg-lab-card rounded border-l-2 border-lab-red">
+                        <span class="font-mono text-lab-red font-bold block mb-1">1990s - 2000s</span>
+                        <strong class="text-lab-text block mb-1">日式恐怖 (J-Horror) 浪潮</strong>
+                        <p class="text-lab-muted">《七夜怪談》與《咒怨》以緩慢壓抑的日常異變、科技詛咒與無解怨念席捲全球影壇。</p>
+                    </div>
+                    <div class="p-3 bg-lab-card rounded border-l-2 border-lab-red">
+                        <span class="font-mono text-lab-red font-bold block mb-1">2010s - 至今</span>
+                        <strong class="text-lab-text block mb-1">進階恐怖 (Elevated Horror)</strong>
+                        <p class="text-lab-muted">以《宿怨》、《逃出絕命鎮》及《哭聲》為代表，將家庭創傷、種族議題與民俗信仰深度融合。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 地區分類篩選按鈕 -->
+            <div class="flex flex-wrap gap-2 mb-8">
+                <button onclick="filterFilms('all')" class="film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-red text-white border border-lab-red transition-all" data-filter="all">全部顯示 (ALL)</button>
+                <button onclick="filterFilms('jp')" class="film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-card text-lab-muted border border-lab-border hover:border-lab-red transition-all" data-filter="jp">日式恐怖 (J-Horror)</button>
+                <button onclick="filterFilms('west')" class="film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-card text-lab-muted border border-lab-border hover:border-lab-red transition-all" data-filter="west">歐美恐怖 (Western)</button>
+                <button onclick="filterFilms('kr')" class="film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-card text-lab-muted border border-lab-border hover:border-lab-red transition-all" data-filter="kr">韓式恐怖 (K-Horror)</button>
+            </div>
+
+            <!-- 經典電影海報展示網格 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="films-grid">
+                <!-- 日式 1: 七夜怪談 (陰森老舊電視/雜訊氛圍) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="jp">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=RINGU+1998'" alt="七夜怪談" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">1998 / JP</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">七夜怪談 <span class="text-xs font-mono text-lab-muted ml-1">Ringu</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：中田秀夫 ｜ 類型：科技詛咒・怨靈</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">將傳統民間鬼故事結合當時普及的「錄影帶」媒介，創造出無法以理性擺脫的倒數死亡機制。貞子爬出電視的畫面成為影史最具標誌性的視覺符號。</p>
+                    </div>
+                </div>
+
+                <!-- 歐美 1: 鬼店 (陰暗詭譎長廊) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="west">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=THE+SHINING'" alt="鬼店" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">1980 / US</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">鬼店 <span class="text-xs font-mono text-lab-muted ml-1">The Shining</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：史丹利・庫柏力克 ｜ 類型：心理驚悚</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">以極致對稱的單點透視構圖、明亮卻令人窒息的飯店長廊，以及穩定器（Steadicam）的低角度跟拍，完美具象化了人類在孤立環境下的精神崩潰。</p>
+                    </div>
+                </div>
+
+                <!-- 韓式 1: 哭聲 (濃霧陰森樹林) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="kr">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=THE+WAILING'" alt="哭聲" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">2016 / KR</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">哭聲 <span class="text-xs font-mono text-lab-muted ml-1">The Wailing</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：羅泓軫 ｜ 類型：薩滿信仰・懸疑</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">融合韓國傳統薩滿跳神、日本神道教與天主教符號。在層層反轉的敘事中，探討人類面對無法理解的惡意時，因猜忌與盲從而導致的集體毀滅。</p>
+                    </div>
+                </div>
+
+                <!-- 日式 2: 咒怨 (暗黑廢棄屋內/陰影) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="jp">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1505672678657-cc7037095e60?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=JU-ON'" alt="咒怨" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">2002 / JP</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">咒怨 <span class="text-xs font-mono text-lab-muted ml-1">Ju-On</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：清水崇 ｜ 類型：凶宅怨靈・非線性敘事</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">打破歐美「只要找到真相就能存活」的規則，只要踏入被詛咒的空間就會無差別遭殃。伽椰子爬下樓梯與喉間發出的咯咯聲，將日常居家空間轉化為絕望場域。</p>
+                    </div>
+                </div>
+
+                <!-- 歐美 2: 異形 (漆黑深邃太空/壓迫感) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="west">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=ALIEN+1979'" alt="異形" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">1979 / UK-US</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">異形 <span class="text-xs font-mono text-lab-muted ml-1">Alien</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：雷利・史考特 ｜ 類型：科幻恐怖・密閉空間</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">瑞士藝術家 H.R. Giger 設計的生物機械美學，結合「在太空中沒有人聽得見你的尖叫」的孤寂感，徹底改變了科幻電影的黑暗基調。</p>
+                    </div>
+                </div>
+
+                <!-- 韓式 2: 鬼魅 (陰森古宅室內) -->
+                <div class="film-card dossier-card rounded-lg overflow-hidden" data-region="kr">
+                    <div class="h-56 overflow-hidden relative bg-black">
+                        <img src="https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/600x800/161414/8b1e1e?text=A+TALE+OF+TWO+SISTERS'" alt="鬼魅" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-lab-card to-transparent h-20"></div>
+                        <span class="absolute top-3 right-3 stamp">2003 / KR</span>
+                    </div>
+                    <div class="p-5">
+                        <h4 class="font-serif text-xl font-bold mb-1">鬼魅 <span class="text-xs font-mono text-lab-muted ml-1">A Tale of Two Sisters</span></h4>
+                        <p class="text-xs text-lab-red font-mono mb-3">導演：金知雲 ｜ 類型：古典歌德・心理創傷</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">改編自朝鮮民間傳說《薔花紅蓮傳》，以華麗壓抑的壁紙與光影美學著稱，被譽為將亞洲恐怖片推向悲劇藝術高度的傑作。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 3: 世界鬼怪百科 MONSTER ENCYCLOPEDIA
+        ========================================== -->
+        <section id="page-monsters" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-03 // FOLKLORE & BESTIARY</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">世界鬼怪百科 <span class="font-mono text-xl text-lab-muted font-normal">MONSTER ENCYCLOPEDIA</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    妖怪與神話生物從來不只是古人的幻想，它們是人類對自然災害、疾病、社會禁忌與生死觀的具象化投射。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 日本：雪女 (暴風雪森林) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1483664852095-d6cc6870702d?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=YUKI-ONNA'" alt="雪女" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">日本妖怪 / JP</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">雪女 <span class="font-mono text-xs text-lab-muted">Yuki-onna</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：雪國自然災害與生死敬畏</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">多見於日本東北與新潟等豪雪地帶傳說。相傳她在暴風雪之夜現身，奪走旅人陽氣，卻也常出現在小泉八雲筆下化為守信報恩的妻子。反映了古人對嚴冬「既致命又純潔」的雙重情感。</p>
+                    </div>
+                </div>
+
+                <!-- 日本：河童 (迷霧溪谷水域) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=KAPPA'" alt="河童" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">日本妖怪 / JP</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">河童 <span class="font-mono text-xs text-lab-muted">Kappa</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：水域安全警示與水神信仰</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">頭頂有裝水皿、背負龜甲的水棲妖怪。民俗學者認為河童傳說源自「警告孩童遠離深水」的口傳故事，同時也象徵對水神祭祀的演變，現代則常被塑造成喜愛相撲與小黃瓜的可愛形象。</p>
+                    </div>
+                </div>
+
+                <!-- 日本：天狗 (陰暗山林神廟氛圍) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=TENGU'" alt="天狗" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">日本妖怪 / JP</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">天狗 <span class="font-mono text-xs text-lab-muted">Tengu</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：山岳信仰與流星異象</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">原指中國古代文獻中的流星，傳入日本後與深山修行者（山伏）形象結合。赤臉高鼻、手持羽扇，既是傲慢的象徵，也被視為守護山林與傳授劍術的神祇。</p>
+                    </div>
+                </div>
+
+                <!-- 台灣：魔神仔 (台灣濃霧山林) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=MOSINA'" alt="魔神仔" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">台灣傳說 / TW</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">魔神仔 <span class="font-mono text-xs text-lab-muted">Mō-sîn-á</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：山林迷途與低溫幻覺</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">台灣民間最著名的山林精怪傳說，常以孩童或老者形象誘拐山中行人，並給予看似山珍海味實為昆蟲泥土的食物。心理與醫學研究指出，部分案例與山區失溫、脫水及低血糖導致的譫妄有關。</p>
+                    </div>
+                </div>
+
+                <!-- 歐美：吸血鬼 (哥德式古堡剪影) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=VAMPIRE'" alt="吸血鬼" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">歐美傳說 / EU</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">吸血鬼 <span class="font-mono text-xs text-lab-muted">Vampire</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：東歐瘟疫恐慌與屍體腐敗現象</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">在醫學不發達的18世紀東歐，人們將肺結核（患者面色蒼白、咳血）與屍體膨脹、口角溢血的自然腐敗現象誤認為「死者吸血」。經1897年小說《德古拉》定型為貴族化經典形象。</p>
+                    </div>
+                </div>
+
+                <!-- 歐美：狼人 (滿月夜空) -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=800&q=80" 
+                             onerror="this.src='https://placehold.co/800x500/161414/9e978e?text=WEREWOLF'" alt="狼人" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-lab-bg/90 text-[10px] font-mono px-2 py-0.5 border border-lab-border">歐美傳說 / EU</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-serif text-xl font-bold mb-1">狼人 <span class="font-mono text-xs text-lab-muted">Werewolf</span></h3>
+                        <p class="text-xs text-lab-greenLight font-mono mb-2">起源：獸性恐懼與罕見疾病</p>
+                        <p class="text-xs text-lab-muted leading-relaxed">源自古希臘阿卡迪亞神話與中世紀歐洲獵巫時代。醫學史家推測，狼人傳說可能與「狂犬病」、「先天性多毛症」及「臨床狼人妄想症 (Lycanthropy)」有關。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 4: 都市傳說 URBAN LEGENDS
+        ========================================== -->
+        <section id="page-legends" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-04 // MODERN FOLKLORE</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">都市傳說檔案 <span class="font-mono text-xl text-lab-muted font-normal">URBAN LEGENDS</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    都市傳說是現代社會的民間故事。它們總發生在「我朋友的朋友」身上，反映當代人對科技、校園霸凌與陌生環境的焦慮。
+                </p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- 傳說 1: 裂口女 (深夜陰暗街巷) -->
+                <div class="dossier-card rounded-lg p-6 flex flex-col md:flex-row gap-6 items-start">
+                    <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=80" 
+                         onerror="this.src='https://placehold.co/400x300/161414/8b1e1e?text=KUCHISAKE'" alt="裂口女" class="w-full md:w-56 h-40 object-cover rounded border border-lab-border shrink-0">
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center gap-3 mb-2">
+                            <span class="font-mono text-xs text-lab-red">LEGEND-01 // 日本校園怪談</span>
+                            <span class="stamp stamp-green">真偽分析：虛構謠言</span>
+                        </div>
+                        <h3 class="font-serif text-2xl font-bold mb-2">裂口女 (口裂け女)</h3>
+                        <p class="text-sm text-lab-muted leading-relaxed mb-3">
+                            1979年春季起於日本岐阜縣爆發，隨後藉著全國小學生口耳相傳迅速擴散至全日本，甚至導致部分學校停課、警方加強巡邏。故事描述一名戴著口罩的女子詢問「我漂亮嗎？」並露出裂至耳根的嘴巴。
+                        </p>
+                        <div class="p-3 bg-lab-bg/60 rounded border-l-2 border-lab-greenLight text-xs text-lab-paper">
+                            <strong>真相與文化背景：</strong> 社會學家指出，當時日本正處於「補習班文化」盛行與家長高度重視升學壓力的時期，裂口女的形象其實投射了孩童對「整容失敗母親」與「放學獨行危險」的深層恐懼。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 傳說 2: 後室 (空曠詭異陰影空間) -->
+                <div class="dossier-card rounded-lg p-6 flex flex-col md:flex-row gap-6 items-start">
+                    <img src="https://images.unsplash.com/photo-1505672678657-cc7037095e60?auto=format&fit=crop&w=600&q=80" 
+                         onerror="this.src='https://placehold.co/400x300/161414/8b1e1e?text=BACKROOMS'" alt="後室" class="w-full md:w-56 h-40 object-cover rounded border border-lab-border shrink-0">
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center gap-3 mb-2">
+                            <span class="font-mono text-xs text-lab-red">LEGEND-02 // 網路 Creepypasta</span>
+                            <span class="stamp stamp-green">真偽分析：集體創作</span>
+                        </div>
+                        <h3 class="font-serif text-2xl font-bold mb-2">後室 (The Backrooms)</h3>
+                        <p class="text-sm text-lab-muted leading-relaxed mb-3">
+                            起源於2019年國外論壇 4chan 的一張泛黃地毯、單調壁紙與日光燈管照片。設定中，只要你在現實世界不小心「卡出模型 (Noclip)」，就會墜入這個面積達6億平方英里的無盡迷宮。
+                        </p>
+                        <div class="p-3 bg-lab-bg/60 rounded border-l-2 border-lab-greenLight text-xs text-lab-paper">
+                            <strong>真相與文化背景：</strong> 其真實照片拍攝於美國威斯康辛州一間曾作為家具店的裝修建築。後室的爆紅代表了Z世代對「閾限空間 (Liminal Space)」——那種熟悉卻空無一人的既視感恐懼。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 傳說 3: 瘦長人 (陰暗迷霧樹林) -->
+                <div class="dossier-card rounded-lg p-6 flex flex-col md:flex-row gap-6 items-start">
+                    <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=600&q=80" 
+                         onerror="this.src='https://placehold.co/400x300/161414/8b1e1e?text=SLENDER+MAN'" alt="瘦長人" class="w-full md:w-56 h-40 object-cover rounded border border-lab-border shrink-0">
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center gap-3 mb-2">
+                            <span class="font-mono text-xs text-lab-red">LEGEND-03 // 數位神話</span>
+                            <span class="stamp">真偽分析：2009年創作</span>
+                        </div>
+                        <h3 class="font-serif text-2xl font-bold mb-2">瘦長人 (Slender Man)</h3>
+                        <p class="text-sm text-lab-muted leading-relaxed mb-3">
+                            穿著黑色西裝、無五官、身材異常高挑修長的神祕人形，常潛伏在樹林與兒童照片背景中。它是網際網路時代第一個真正意義上的「開源數位妖怪」。
+                        </p>
+                        <div class="p-3 bg-lab-bg/60 rounded border-l-2 border-lab-red text-xs text-lab-paper">
+                            <strong>真相與文化背景：</strong> 創作者 Eric Knudsen 於2009年6月在論壇修圖比賽中公開此角色，完全屬於虛構創作。但由於網路二次創作極多，曾引發部分未成年人誤信為真，成為現代媒體素養的著名案例。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 5: 神祕事件檔案 MYSTERY FILES
+        ========================================== -->
+        <section id="page-mysteries" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-05 // DECLASSIFIED</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">神祕事件檔案 <span class="font-mono text-xl text-lab-muted font-normal">MYSTERY FILES</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    歷史上許多真實發生的懸案與古文明謎團，至今仍吸引著考古學家、密碼學家與物理學家不斷重啟調查。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 檔案卡 1 -->
+                <div class="dossier-card rounded-lg p-6 border-t-4 border-t-lab-red">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted">CASE ID: #1959-RU-09</span>
+                            <h3 class="font-serif text-2xl font-bold mt-1">迪亞特洛夫事件</h3>
+                        </div>
+                        <span class="stamp">UNSOLVED</span>
+                    </div>
+                    <p class="text-xs text-lab-muted font-mono mb-3"><i class="fa-solid fa-location-dot mr-1"></i> 蘇聯・北烏拉山脈 ｜ 1959年2月</p>
+                    <p class="text-sm text-lab-muted leading-relaxed mb-4">
+                        九名經驗豐富的登山客在夜半時分從帳篷內部割開布料，部分人甚至未穿鞋與厚衣物便逃入零下25度的雪地中，最終全部遇難，數人有嚴重骨折但無明顯外傷。
+                    </p>
+                    <p class="text-xs text-lab-paper bg-lab-bg p-3 rounded border border-lab-border">
+                        <strong>最新科學假說：</strong> 2021年瑞士研究團隊於《自然》子刊發表論文，指出特殊的「板狀雪崩 (Slab Avalanche)」在地形與強風雙重作用下，可能在不完全掩埋帳篷的狀態下造成鈍器般壓傷。
+                    </p>
+                </div>
+
+                <!-- 檔案卡 2 -->
+                <div class="dossier-card rounded-lg p-6 border-t-4 border-t-lab-red">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted">CASE ID: #1404-MS-408</span>
+                            <h3 class="font-serif text-2xl font-bold mt-1">伏尼契手稿</h3>
+                        </div>
+                        <span class="stamp">CIPHER</span>
+                    </div>
+                    <p class="text-xs text-lab-muted font-mono mb-3"><i class="fa-solid fa-book mr-1"></i> 耶魯大學拜內克圖書館 ｜ 約1404–1438年</p>
+                    <p class="text-sm text-lab-muted leading-relaxed mb-4">
+                        一本約240頁的羊皮紙古書，內含數百幅無法辨識的植物、星象與浴女插圖，以及從未在其他文獻中出現過的未知文字系統。碳十四定年已證實其紙張確實源自15世紀初。
+                    </p>
+                    <p class="text-xs text-lab-paper bg-lab-bg p-3 rounded border border-lab-border">
+                        <strong>破解進度：</strong> 歷經百年，包含二戰頂尖密碼學家與現代AI演算法皆未能完全破譯。學界目前推測它可能是某種已失傳的自然語言、極為複雜的加密藥典，或是中世紀的惡作劇手稿。
+                    </p>
+                </div>
+
+                <!-- 檔案卡 3 -->
+                <div class="dossier-card rounded-lg p-6 border-t-4 border-t-lab-greenLight">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted">CASE ID: #1872-AT-MC</span>
+                            <h3 class="font-serif text-2xl font-bold mt-1">瑪麗・賽勒斯特號鬼船</h3>
+                        </div>
+                        <span class="stamp stamp-green">MARITIME</span>
+                    </div>
+                    <p class="text-xs text-lab-muted font-mono mb-3"><i class="fa-solid fa-ship mr-1"></i> 大西洋亞速爾群島附近 ｜ 1872年12月</p>
+                    <p class="text-sm text-lab-muted leading-relaxed mb-4">
+                        一艘英國商船在海上發現美籍帆船「瑪麗・賽勒斯特號」隨風漂流。登船後發現船體完好、食物與淡水充足、私人財物皆在，但船長、船員與唯一的救生艇卻全數人間蒸發。
+                    </p>
+                    <p class="text-xs text-lab-paper bg-lab-bg p-3 rounded border border-lab-border">
+                        <strong>合理推論：</strong> 該船當時載運約1,700桶工業酒精，其中9桶滲漏。現代專家認為揮發的酒精蒸氣可能引發了無傷船體的閃燃或異響，導致船長誤以為即將爆炸而緊急下令棄船。
+                    </p>
+                </div>
+
+                <!-- 檔案卡 4 -->
+                <div class="dossier-card rounded-lg p-6 border-t-4 border-t-lab-greenLight">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted">CASE ID: #1518-FR-DP</span>
+                            <h3 class="font-serif text-2xl font-bold mt-1">1518年舞蹈瘟疫</h3>
+                        </div>
+                        <span class="stamp stamp-green">HISTORICAL</span>
+                    </div>
+                    <p class="text-xs text-lab-muted font-mono mb-3"><i class="fa-solid fa-users mr-1"></i> 法國史特拉斯堡 ｜ 1518年7月</p>
+                    <p class="text-sm text-lab-muted leading-relaxed mb-4">
+                        一名女子在街上無故開始瘋狂跳舞，數日內感染了數百名市民。許多人在毫無音樂的情況下日夜起舞，最終因力竭、心臟病或中風而倒下。
+                    </p>
+                    <p class="text-xs text-lab-paper bg-lab-bg p-3 rounded border border-lab-border">
+                        <strong>心理與醫學解釋：</strong> 除了早期「麥角菌中毒」假說外，歷史學家 John Waller 提出這是極端饑荒、宗教恐慌與壓力下誘發的「集體心因性疾病 (Mass Psychogenic Illness)」。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 6: 恐怖美學研究 HORROR AESTHETICS
+        ========================================== -->
+        <section id="page-aesthetics" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-06 // VISUAL GRAMMAR</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">恐怖美學研究 <span class="font-mono text-xl text-lab-muted font-normal">HORROR AESTHETICS</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    優秀的恐怖作品不需要依賴突發驚嚇 (Jump Scare)，而是透過精密的色彩、構圖、負空間與光影，在潛意識中構築不安感。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-droplet text-lab-red"></i> 色彩心理學：紅、綠與去飽和</h3>
+                    <div class="flex gap-2 mb-4">
+                        <div class="h-8 flex-1 rounded bg-[#8b1e1e] flex items-center justify-center text-[10px] font-mono">血液/危險</div>
+                        <div class="h-8 flex-1 rounded bg-[#1e382b] flex items-center justify-center text-[10px] font-mono">病態/超自然</div>
+                        <div class="h-8 flex-1 rounded bg-[#2d2d2d] flex items-center justify-center text-[10px] font-mono">壓抑/無望</div>
+                    </div>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        義大利鉛黃電影大師達里歐・阿基多在《坐立不安》中大膽運用高飽和的霓虹紅與青藍；而現代恐怖片（如《駭客任務》式的病態綠或《七夜怪談》的冷灰藍）則刻意抽出溫暖的膚色，製造生機斷絕的臨床冷感。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-crop-simple text-lab-red"></i> 構圖與「荷蘭角」</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed mb-3">
+                        人類大腦天生渴望水平與垂直的穩定感。攝影師會刻意傾斜相機，使用「<strong>荷蘭角 (Dutch Angle)</strong>」讓地平線歪斜，傳達角色內心的失衡與世界觀崩塌。
+                    </p>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        此外，<strong>負空間 (Negative Space)</strong> 也是利器：將人物擠在畫面角落，把大片黑暗留給空蕩蕩的走廊，觀眾的視線會不由自主地去搜尋黑暗中「不存在的東西」。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-sun text-lab-red"></i> 光影藝術：明暗對比 (Chiaroscuro)</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        源自巴洛克繪畫大師卡拉瓦喬的「明暗對照法」，並被1920年代德國表現主義電影發揚光大。透過極端強烈的側光或底光（將手電筒放在下巴下方照臉的經典鬼故事打光），反轉人類在日光下習慣的陰影位置，使熟悉的面孔瞬間變得猙獰陌生。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-image text-lab-red"></i> 經典海報設計密碼</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        經典恐怖片海報（如《大法師》的街燈剪影、《沉默的羔羊》的骷髏蛾）多採用「極簡焦點 + 高度留白」。它們從不直接展示血腥怪物，而是用一個令人不安的符號，邀請觀影者自行用想像力填補恐懼。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 7: 恐懼心理學 PSYCHOLOGY OF FEAR
+        ========================================== -->
+        <section id="page-psychology" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-07 // COGNITIVE SCIENCE</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">恐懼心理學 <span class="font-mono text-xl text-lab-muted font-normal">PSYCHOLOGY OF FEAR</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    恐懼是演化賜予人類最古老的保命機制。了解大腦如何處理威脅，你就能看穿自己為什麼在半夜總覺得椅背上的衣服像個人影。
+                </p>
+            </div>
+
+            <div class="space-y-6">
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold text-lab-red mb-2">1. 為什麼人類天生害怕黑暗？</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        人類是高度依賴視覺的晝行性動物。遠古時期，在沒有照明的夜晚意味著掠食者的主場。因此，視覺剝奪會立刻喚醒大腦中的<strong>杏仁核 (Amygdala)</strong>，提高警戒狀態。人類害怕的往往不是「黑暗本身」，而是「不知道黑暗裡藏著什麼」的失控感。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold text-lab-red mb-2">2. 明明很害怕，為什麼還喜歡看恐怖電影？</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        心理學稱之為「<strong>良性自虐 (Benign Masochism)</strong>」或「受控的恐懼」。當你在安全的客廳或戲院裡觀看恐怖片時，大腦一方面釋放腎上腺素與多巴胺讓你心跳加速，另一方面前額葉又清楚知道「這是假的」。電影結束時，壓力驟降帶來的內啡肽能創造出類似雲霄飛車的宣洩快感。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold text-lab-red mb-2">3. 恐怖谷效應 (Uncanny Valley)</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        由日本機器人學家森政弘於1970年提出。當一個非人類物體（人偶、機器人、3D動畫角色）的外觀越接近人類，好感度會隨之上升；但當相似度達到「95%極為逼真，卻仍有僵硬眼神或不自然皮膚紋理」的區間時，大腦的潛意識會將其判定為「生病的同類或屍體」，引發強烈的排斥與毛骨悚然。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <h3 class="font-serif text-xl font-bold text-lab-red mb-2">4. 臉部空想性錯視 (Pareidolia)</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        這是指大腦傾向在隨機的視覺資訊中（例如插座、雲朵、舊牆壁的污漬、黑暗中的衣架）辨識出「人臉」的現象。在演化上，「誤把石頭看成獅子（偽陽性）」沒有代價，但「誤把獅子看成石頭（偽陰性）」卻會致命，因此人類保留了這套過度敏感的臉部偵測系統。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 8: 靈異場景圖鑑 HAUNTED PLACES
+        ========================================== -->
+        <section id="page-places" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-08 // ATLAS OF THE EERIE</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">靈異場景圖鑑 <span class="font-mono text-xl text-lab-muted font-normal">HAUNTED PLACES</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    這些真實存在於世界各角落的廢墟、古堡與歷史建築，見證了戰爭、瘟疫與繁華落盡，也因此成為無數傳說的溫床。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 端島（軍艦島：廢棄混凝土建築） -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" 
+                         onerror="this.src='https://placehold.co/800x450/161414/9e978e?text=HASHIMA+ISLAND'" alt="軍艦島" class="w-full h-52 object-cover">
+                    <div class="p-5">
+                        <span class="font-mono text-xs text-lab-red">JAPAN // 32.6278° N, 129.7385° E</span>
+                        <h3 class="font-serif text-xl font-bold mt-1 mb-2">端島（軍艦島）</h3>
+                        <p class="text-xs text-lab-muted leading-relaxed">
+                            位於日本長崎外海，曾是世界人口密度最高的煤礦小島，興建了日本最早的鋼筋混凝土高層公寓。1974年礦坑關閉後全島一夕廢棄，空無一人的斑駁建築群散發著強烈的末日美感，已被列為世界文化遺產。
+                        </p>
+                    </div>
+                </div>
+                <!-- 布朗城堡（山巔中世紀古堡） -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" 
+                         onerror="this.src='https://placehold.co/800x450/161414/9e978e?text=BRAN+CASTLE'" alt="布朗城堡" class="w-full h-52 object-cover">
+                    <div class="p-5">
+                        <span class="font-mono text-xs text-lab-red">ROMANIA // 45.5150° N, 25.3672° E</span>
+                        <h3 class="font-serif text-xl font-bold mt-1 mb-2">布朗城堡（吸血鬼城堡）</h3>
+                        <p class="text-xs text-lab-muted leading-relaxed">
+                            坐落於羅馬尼亞外西凡尼亞山巔的中世紀堡壘，因小說《德古拉》的描述而聞名於世。雖然歷史上弗拉德三世（穿刺公）極可能未曾長期居住於此，但城堡陰森的陡峭塔樓與秘密階梯仍極具哥德氛圍。
+                        </p>
+                    </div>
+                </div>
+                <!-- 巴黎地下墓穴（陰暗石窟隧道） -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1505672678657-cc7037095e60?auto=format&fit=crop&w=800&q=80" 
+                         onerror="this.src='https://placehold.co/800x450/161414/9e978e?text=PARIS+CATACOMBS'" alt="巴黎地下墓穴" class="w-full h-52 object-cover">
+                    <div class="p-5">
+                        <span class="font-mono text-xs text-lab-red">FRANCE // 48.8338° N, 2.3324° E</span>
+                        <h3 class="font-serif text-xl font-bold mt-1 mb-2">巴黎地下墓穴</h3>
+                        <p class="text-xs text-lab-muted leading-relaxed">
+                            18世紀末，巴黎為了解決市區公墓爆滿與衛生危機，將約六百萬具遺骸遷移至地下廢棄的石灰岩採石場。入口處刻有警示：「止步！此乃亡靈帝國」，是全世界最著名的地下骸骨網絡之一。
+                        </p>
+                    </div>
+                </div>
+                <!-- 嘉義民雄劉家古厝（復古紅磚老宅） -->
+                <div class="dossier-card rounded-lg overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80" 
+                         onerror="this.src='https://placehold.co/800x450/161414/9e978e?text=MINXIONG+MANSION'" alt="民雄鬼屋" class="w-full h-52 object-cover">
+                    <div class="p-5">
+                        <span class="font-mono text-xs text-lab-red">TAIWAN // 23.5553° N, 120.4310° E</span>
+                        <h3 class="font-serif text-xl font-bold mt-1 mb-2">嘉義民雄劉家古厝</h3>
+                        <p class="text-xs text-lab-muted leading-relaxed">
+                            建於1929年的三層樓巴洛克式紅磚洋樓。過去因後代遷出、地處偏僻且雜草叢生而傳出各種靈異說法；從建築史角度看，它其實是台灣日治時期極具代表性的精緻鄉紳豪宅。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 9: 恐怖幕後製造所 BEHIND THE HORROR
+        ========================================== -->
+        <section id="page-behind" class="page-section">
+            <div class="mb-10 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">FILE-09 // PRACTICAL EFFECTS</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">恐怖幕後製造所 <span class="font-mono text-xl text-lab-muted font-normal">BEHIND THE HORROR</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    在大銀幕上讓你嚇得掩面的怪物與慘叫，幕後其實是一群充滿巧思的工匠、化學家與音效師的藝術結晶。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="dossier-card rounded-lg p-6">
+                    <div class="w-10 h-10 rounded bg-lab-red/20 flex items-center justify-center text-lab-red mb-4"><i class="fa-solid fa-mask text-lg"></i></div>
+                    <h3 class="font-serif text-xl font-bold mb-2">特殊化妝與假體 (Prosthetics)</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        現代影迷常偏愛實體特效而非純CGI。特效大師如 Rick Baker（《美國狼人在倫敦》）利用發泡乳膠與矽膠雕塑怪物的肌肉紋理，搭配內藏氣囊的皮膚，讓演員在鏡頭前即時「變形」，保留真實的光影質感。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <div class="w-10 h-10 rounded bg-lab-red/20 flex items-center justify-center text-lab-red mb-4"><i class="fa-solid fa-flask-vial text-lg"></i></div>
+                    <h3 class="font-serif text-xl font-bold mb-2">假血漿的演化配方</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        經典黑白電影《驚魂記》的浴室謀殺戲其實用的是「<strong>巧克力糖漿</strong>」，因為在黑白底片上它的濃稠度與反光比紅墨水更逼真！彩色時代後，劇組則改用「玉米糖漿 + 食用色素 + 少量洗碗精」來調整血液的流動速度。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <div class="w-10 h-10 rounded bg-lab-red/20 flex items-center justify-center text-lab-red mb-4"><i class="fa-solid fa-volume-high text-lg"></i></div>
+                    <h3 class="font-serif text-xl font-bold mb-2">擬音藝術 (Foley)</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        你在電影裡聽到令人發毛的骨骼斷裂聲，往往是音效師對著麥克風「<strong>折斷芹菜</strong>」；怪物撕裂肉體的聲音，通常是手捏濕潤的「<strong>生菜與西瓜</strong>」；而沉重的怪物腳步聲，則是濕報紙包裹皮鞋重踩沙袋的傑作。
+                    </p>
+                </div>
+
+                <div class="dossier-card rounded-lg p-6">
+                    <div class="w-10 h-10 rounded bg-lab-red/20 flex items-center justify-center text-lab-red mb-4"><i class="fa-solid fa-wave-square text-lg"></i></div>
+                    <h3 class="font-serif text-xl font-bold mb-2">次聲波與不和諧音程</h3>
+                    <p class="text-sm text-lab-muted leading-relaxed">
+                        許多經典恐怖配樂愛用「三全音 (Tritone)」——這個在中世紀被稱為「音樂中的惡魔」的音程會讓聽者感到極度懸而未決的焦躁。此外，部分電影會混入低於20Hz的次聲波，直接引起眼球與內臟的微幅共振。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             頁面 10: 怪奇知識測驗 QUIZ LAB
+        ========================================== -->
+        <section id="page-quiz" class="page-section">
+            <div class="mb-8 border-b border-lab-border pb-6">
+                <span class="font-mono text-xs text-lab-red tracking-widest">TEST-10 // RESEARCHER EVALUATION</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1 mb-3">怪奇知識測驗 <span class="font-mono text-xl text-lab-muted font-normal">QUIZ LAB</span></h2>
+                <p class="text-sm text-lab-muted max-w-3xl leading-relaxed">
+                    測試你對世界鬼怪、恐怖電影史與都市傳說的了解程度。完成以下 5 道機密考題，取得你的怪奇研究所職級評定！
+                </p>
+            </div>
+
+            <div class="max-w-3xl mx-auto">
+                <div id="quiz-container" class="space-y-6">
+                    <!-- 由 JavaScript 動態渲染題目 -->
+                </div>
+
+                <div class="mt-8 flex flex-wrap gap-4 items-center justify-between">
+                    <button id="submit-quiz-btn" onclick="submitQuiz()" class="px-8 py-3 rounded bg-lab-red hover:bg-lab-redHover text-white font-medium tracking-wider text-sm transition-all shadow-lg">
+                        <i class="fa-solid fa-check-double mr-2"></i>提交研究報告並計分
+                    </button>
+                    <button onclick="resetQuiz()" class="px-6 py-3 rounded border border-lab-border hover:border-lab-text text-lab-muted hover:text-lab-text text-sm transition-all">
+                        <i class="fa-solid fa-rotate-right mr-2"></i>重新測驗
+                    </button>
+                </div>
+
+                <!-- 測驗結果區 -->
+                <div id="quiz-result" class="hidden mt-8 p-6 rounded-lg bg-lab-surface border-2 border-lab-red text-center">
+                    <span class="stamp mb-3">EVALUATION COMPLETE</span>
+                    <h3 class="font-serif text-3xl font-bold mt-2">你的研究員得分：<span id="quiz-score" class="text-lab-red">0</span> / 100</h3>
+                    <p id="quiz-rank" class="font-mono text-sm text-lab-greenLight mt-2"></p>
+                    <p id="quiz-comment" class="text-sm text-lab-muted mt-3 max-w-xl mx-auto"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-lab-border bg-lab-surface mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-center md:text-left">
+                <p class="font-serif font-bold tracking-widest text-lab-text">怪奇研究所 STRANGE LAB</p>
+                <p class="text-xs text-lab-muted mt-1">「恐懼不只是害怕，而是探索未知的開始。」</p>
+            </div>
+            <div class="text-xs font-mono text-lab-muted text-center md:text-right">
+                <p>© 2026 STRANGE LAB ARCHIVES. ALL RIGHTS RESERVED.</p>
+                <p class="mt-1">DESIGNED FOR FOLKLORE, CINEMA & PSYCHOLOGY RESEARCH.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 回到頂部按鈕 -->
+    <button id="back-to-top" onclick="window.scrollTo({top:0, behavior:'smooth'})" 
+            class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-lab-card border border-lab-red text-lab-text shadow-xl opacity-0 pointer-events-none transition-all duration-300 hover:bg-lab-red flex items-center justify-center">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <script>
+        // 1. 隨機怪奇冷知識資料庫
+        const triviaList = [
+            {
+                text: "經典電影《驚魂記》(1960) 著名的浴室謀殺戲中，為了讓血液在黑白底片上看起來濃稠真實，導演希區考克使用的是「巧克力糖漿」。",
+                source: "來源檔案：FILE-09 // 恐怖幕後製造所"
+            },
+            {
+                text: "根據研究，19Hz 的「次聲波」雖然低於人類聽覺下限，卻會與人類眼球產生共振，讓人在空曠的暗室裡產生眼角餘光看見鬼影的錯覺。",
+                source: "來源檔案：FILE-07 // 恐懼心理學"
+            },
+            {
+                text: "日本著名的校園怪談「裂口女」爆發於1979年春季，短短數月內靠著小學生口耳相傳席捲全日本，甚至造成部分地方警方必須加強放學巡邏。",
+                source: "來源檔案：FILE-04 // 都市傳說檔案"
+            },
+            {
+                text: "現代「吸血鬼」傳說的起源，與18世紀東歐對「肺結核」患者面色蒼白、咳血症狀的誤解，以及屍體自然腐敗膨脹現象高度相關。",
+                source: "來源檔案：FILE-03 // 世界鬼怪百科"
+            },
+            {
+                text: "「後室 (The Backrooms)」這張爆紅全球的泛黃迷宮照片，其實只是美國威斯康辛州一間曾作為家具店使用、正在進行裝修的空曠室內空間。",
+                source: "來源檔案：FILE-04 // 都市傳說檔案"
+            },
+            {
+                text: "耶魯大學保存的《伏尼契手稿》經過碳十四檢測，證實其羊皮紙確實製造於15世紀初，但內文使用的未知文字系統至今仍未被完全破譯。",
+                source: "來源檔案：FILE-05 // 神祕事件檔案"
+            }
+        ];
+
+        function showRandomTrivia() {
+            const textEl = document.getElementById('trivia-text');
+            const sourceEl = document.getElementById('trivia-source');
+            const randomItem = triviaList[Math.floor(Math.random() * triviaList.length)];
+            textEl.style.opacity = 0;
+            setTimeout(() => {
+                textEl.textContent = randomItem.text;
+                sourceEl.textContent = randomItem.source;
+                textEl.style.transition = 'opacity 0.4s ease';
+                textEl.style.opacity = 1;
+            }, 150);
+        }
+
+        // 2. 多頁式切換邏輯
+        function navigateTo(pageId) {
+            // 隱藏所有頁面
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            // 顯示目標頁面
+            const target = document.getElementById('page-' + pageId);
+            if (target) target.classList.add('active');
+
+            // 更新導覽列啟用狀態
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.page === pageId) {
+                    link.classList.add('active');
+                }
+            });
+
+            // 關閉手機版選單
+            document.getElementById('mobile-menu').classList.add('hidden');
+            // 捲動回頂部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // 3. 恐怖電影分類篩選
+        function filterFilms(region) {
+            // 更新按鈕樣式
+            document.querySelectorAll('.film-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === region) {
+                    btn.className = 'film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-red text-white border border-lab-red transition-all';
+                } else {
+                    btn.className = 'film-filter-btn px-4 py-1.5 rounded text-xs font-medium bg-lab-card text-lab-muted border border-lab-border hover:border-lab-red transition-all';
+                }
+            });
+            // 篩選卡片
+            document.querySelectorAll('.film-card').forEach(card => {
+                if (region === 'all' || card.dataset.region === region) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // 4. 怪奇知識測驗系統
+        const quizData = [
+            {
+                q: "【電影幕後】希區考克在黑白經典《驚魂記》的浴室謀殺戲中，是用什麼材料來假裝鮮血？",
+                options: ["紅色墨水", "巧克力糖漿", "番茄醬", "紅酒"],
+                answer: 1,
+                explain: "在黑白底片時代，巧克力糖漿的色澤對比與濃稠流動感比紅色液體更加逼真。"
+            },
+            {
+                q: "【恐懼心理】當仿真人偶或機器人極為逼真，卻仍有些微違和感而引發人類強烈反感時，這稱為什麼效應？",
+                options: ["巴納姆效應", "恐怖谷效應", "曼德拉效應", "旁觀者效應"],
+                answer: 1,
+                explain: "「恐怖谷效應 (Uncanny Valley)」由日本機器人學家森政弘於1970年提出。"
+            },
+            {
+                q: "【都市傳說】下列關於網路神祕生物「瘦長人 (Slender Man)」的敘述，何者正確？",
+                options: ["源自17世紀德國童話", "在二戰解密檔案中首次出現", "是由網友於2009年在論壇創作的虛構角色", "最初是日本江戶時代的浮世繪妖怪"],
+                answer: 2,
+                explain: "瘦長人由 Eric Knudsen 於2009年6月在論壇修圖比賽中創作，是網際網路時代知名的虛構角色。"
+            },
+            {
+                q: "【神祕事件】1959年發生在蘇聯北烏拉山脈、9名登山客割破帳篷逃生遇難的著名懸案叫什麼？",
+                options: ["迪亞特洛夫事件", "瑪麗・賽勒斯特號事件", "羅斯威爾事件", "通古斯大爆炸"],
+                answer: 0,
+                explain: "2021年的科學研究認為「板狀雪崩」是造成該事件最合理的自然因素解釋之一。"
+            },
+            {
+                q: "【世界鬼怪】台灣民間傳說中的「魔神仔」，民俗與醫學研究常認為部分案例與下列何種真實狀況有關？",
+                options: ["海市蜃樓", "山區失溫、脫水與低血糖造成的幻覺", "溫泉硫磺中毒", "高空輻射"],
+                answer: 1,
+                explain: "人在山中迷途時若遭遇低溫、脫水或低血糖，極易產生譫妄與幻覺，誤將泥土昆蟲當作食物。"
+            }
+        ];
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            quizData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'dossier-card rounded-lg p-5';
+                card.innerHTML = `
+                    <p class="font-serif text-base font-bold mb-4"><span class="font-mono text-lab-red mr-2">Q${index + 1}.</span>${item.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${item.options.map((opt, optIdx) => `
+                            <label class="flex items-center gap-3 p-3 rounded border border-lab-border bg-lab-bg hover:border-lab-red cursor-pointer transition-colors text-sm">
+                                <input type="radio" name="q${index}" value="${optIdx}" class="accent-lab-red">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="explain-${index}" class="hidden mt-4 p-3 rounded text-xs leading-relaxed"></div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            quizData.forEach((item, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const explainEl = document.getElementById(`explain-${index}`);
+                explainEl.classList.remove('hidden');
+
+                if (selected && parseInt(selected.value) === item.answer) {
+                    score += 20;
+                    explainEl.className = 'mt-4 p-3 rounded text-xs leading-relaxed bg-lab-green/40 border border-lab-greenLight text-lab-text';
+                    explainEl.innerHTML = `<i class="fa-solid fa-circle-check text-green-400 mr-1"></i> <strong>回答正確！</strong> ${item.explain}`;
+                } else {
+                    explainEl.className = 'mt-4 p-3 rounded text-xs leading-relaxed bg-lab-red/20 border border-lab-red text-lab-text';
+                    explainEl.innerHTML = `<i class="fa-solid fa-circle-xmark text-red-400 mr-1"></i> <strong>答錯了！正確答案是「${item.options[item.answer]}」。</strong> ${item.explain}`;
+                }
+            });
+
+            const resultBox = document.getElementById('quiz-result');
+            resultBox.classList.remove('hidden');
+            document.getElementById('quiz-score').textContent = score;
+
+            const rankEl = document.getElementById('quiz-rank');
+            const commentEl = document.getElementById('quiz-comment');
+            if (score === 100) {
+                rankEl.textContent = "授證職級：S級 首席檔案室管理員";
+                commentEl.textContent = "令人驚嘆的怪奇知識儲備！無論是歷史懸案還是電影幕後，都逃不過你的法眼。";
+            } else if (score >= 60) {
+                rankEl.textContent = "授證職級：A級 資深田野調查員";
+                commentEl.textContent = "表現相當優異，你已經掌握了大多數怪奇文化與心理學的核心概念！";
+            } else {
+                rankEl.textContent = "授證職級：C級 實習見習生";
+                commentEl.textContent = "別灰心，恐怖與未知的世界還有許多值得探索之處，歡迎回到檔案室多翻閱幾份機密文件！";
+            }
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function resetQuiz() {
+            document.getElementById('quiz-result').classList.add('hidden');
+            renderQuiz();
+        }
+
+        // 5. 回到頂部按鈕監聽
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('back-to-top');
+            if (window.scrollY > 300) {
+                btn.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                btn.classList.add('opacity-0', 'pointer-events-none');
+            }
+        });
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            showRandomTrivia();
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
